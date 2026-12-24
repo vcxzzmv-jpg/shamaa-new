@@ -60,7 +60,7 @@ def design(symbol):
         st.warning("بيانات ناقصة، متعتمدش على قراءتها: " + "، ".join(short))
     page = open(Path(__file__).with_name("chart.html"), encoding="utf-8").read()
     page = page.replace("__REAL__", json.dumps(frames)).replace("__SYM__", json.dumps(symbol))
-    components.html(page, height=780)
+    components.html(page, height=600)
 
 code = st.text_input("رمز السهم", "COMI").strip().upper()
 if not code.isalnum() or load(code + ".CA", "يومي").empty:
