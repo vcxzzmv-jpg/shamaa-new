@@ -8,9 +8,10 @@ st.set_page_config(page_title="حين تتكلم الشمعة", layout="centered
 st.markdown("""<style>
 .stApp{direction:rtl;background:#020817;color:#fff}
 .block-container{padding:3rem .7rem 2rem}
-.card{border:1px solid #1668d8;border-radius:12px;background:#06142e;padding:10px 14px;margin:6px 0;
-display:flex;justify-content:space-between;box-shadow:0 0 10px #1668d866;font-size:1.05rem}
-h2{color:#ffd21f!important;text-align:center}
+.card{gap:10px;border:1px solid #b8860b;border-radius:12px;background:#06142e;padding:10px 14px;margin:6px 0;
+display:flex;justify-content:space-between;box-shadow:0 0 8px #b8860b55;font-size:1.05rem}
+h2,h3{color:#ffd21f!important;text-align:center}
+div[role=radiogroup]{gap:6px;justify-content:center}
 </style>""", unsafe_allow_html=True)
 
 DEFAULT = ["COMI", "FWRY", "EAST", "ETEL", "TMGH", "HRHO", "ESRS", "AMOC", "ABUK", "SWDY"]
@@ -79,38 +80,6 @@ def reading(df):
         return score, "هابط", "#ff3347"
     return score, "جانبي", "#ffd900"
 
-def chart(df):
-    candles, volume, lines = [], [], {"rsi": [], "macd": [], "signal": []}
-    for t, r in df.tail(200).iterrows():
-        time = int(t.timestamp())
-        bar = {"time": time, "open": float(r["Open"]), "high": float(r["High"]),
-               "low": float(r["Low"]), "close": float(r["Close"])}
-        if r["ok"]:
-            bar.update(color="#00e5ff", wickColor="#00e5ff")
-        candles.append(bar)
-        volume.append({"time": time, "value": float(r["Volume"]),
-                       "color": "#26a69a66" if r["Close"] >= r["Open"] else "#ef535066"})
-        for k in lines:
-            if pd.notna(r[k]):
-                lines[k].append({"time": time, "value": float(r[k])})
-    data = json.dumps({"c": candles, "v": volume, **lines})
-    components.html("""<body style="margin:0;background:#020817">
-<div id="c" style="height:460px;direction:ltr"></div>
-<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
-<script>
-const D=__DATA__,ch=LightweightCharts.createChart(document.getElementById('c'),{autoSize:true,
-layout:{background:{color:'#020817'},textColor:'#d1d4dc'},grid:{vertLines:{color:'#14233f'},horzLines:{color:'#14233f'}},
-timeScale:{timeVisible:true},handleScroll:{vertTouchDrag:false}});
-const s=ch.addCandlestickSeries({upColor:'#26a69a',downColor:'#ef5350',wickUpColor:'#26a69a',wickDownColor:'#ef5350',borderVisible:false});
-s.setData(D.c);s.priceScale().applyOptions({scaleMargins:{top:.03,bottom:.4}});
-const pane=(id,top,bottom)=>ch.priceScale(id).applyOptions({scaleMargins:{top,bottom}});
-ch.addHistogramSeries({priceScaleId:'v',priceLineVisible:false,lastValueVisible:false}).setData(D.v);pane('v',.5,.4);
-const line=(id,data,color)=>ch.addLineSeries({priceScaleId:id,color,lineWidth:1,priceLineVisible:false}).setData(data);
-line('rsi',D.rsi,'#7e57c2');pane('rsi',.63,.19);
-line('macd',D.macd,'#2962ff');line('macd',D.signal,'#ff6d00');pane('macd',.83,0);
-ch.timeScale().setVisibleLogicalRange({from:D.c.length-60,to:D.c.length+3});
-</script></body>""".replace("__DATA__", data), height=470)
-
 PRO = r"""<meta name="viewport" content="width=device-width,initial-scale=1">
 <style>body{margin:0;background:#131722;color:#d1d4dc;font:13px sans-serif;direction:rtl;height:640px;position:relative;overflow:hidden}
 #bar{display:flex;gap:2px;padding:5px;border-bottom:1px solid #2a2e39;overflow-x:auto;white-space:nowrap}
@@ -169,78 +138,168 @@ def pro(code):
                       for t, r in df.tail(500).iterrows()]
     components.html(PRO.replace("__DATA__", json.dumps(data)).replace("__SYM__", json.dumps(code)), height=640)
 
+def card(title, value, color="#fff"):
+    st.markdown(f'<div class="card"><span>{title}</span><b style="color:{color}">{value}</b></div>',
+                unsafe_allow_html=True)
+
+UP, DOWN, SIDE = "#00ff85", "#ff3347", "#ffd900"
+
+def adx(df, n=14):
+    h, l, c = df["High"], df["Low"], df["Close"]
+    up, down = h.diff(), -l.diff()
+    plus = up.where((up > down) & (up > 0), 0.0)
+    minus = down.where((down > up) & (down > 0), 0.0)
+    smooth = lambda x: x.ewm(alpha=1/n, adjust=False).mean()
+    tr = pd.concat([h - l, (h - c.shift()).abs(), (l - c.shift()).abs()], axis=1).max(axis=1)
+    pdi, mdi = 100 * smooth(plus) / smooth(tr), 100 * smooth(minus) / smooth(tr)
+    return float(smooth(100 * (pdi - mdi).abs() / (pdi + mdi)).iloc[-1])
+
+def analysis(df):
+    c, last = df["Close"], df.iloc[-1]
+    e20 = c.ewm(span=20, adjust=False).mean().iloc[-1]
+    e50 = c.ewm(span=50, adjust=False).mean().iloc[-1]
+    st.markdown("### ١. مين الغالب؟")
+    if c.iloc[-1] > e20 > e50:
+        card("المتوسطات", "المشترين", UP)
+    elif c.iloc[-1] < e20 < e50:
+        card("المتوسطات", "البايعين", DOWN)
+    else:
+        card("المتوسطات", "مفيش غالب واضح", SIDE)
+    st.markdown("### ٢. قد إيه غالب؟")
+    a = adx(df)
+    card("قوة الاتجاه ADX", f"{'قوي' if a >= 25 else 'ضعيف'} ({a:.0f})", UP if a >= 25 else SIDE)
+    above = last["macd"] > last["signal"]
+    card("MACD", "فوق الإشارة" if above else "تحت الإشارة", UP if above else DOWN)
+    st.markdown("### ٣. هل الغلبة بتتغير؟")
+    delta = last["rsi"] - df["rsi"].iloc[-6]
+    card("RSI", f"{last['rsi']:.0f} — {'بيزيد' if delta > 0 else 'بيقل'}", UP if delta > 0 else DOWN)
+    vol = df["Volume"].iloc[-21:-1].mean()
+    ratio = last["Volume"] / vol if vol else 0
+    card("الحجم", f"{ratio:.1f} من متوسط 20 شمعة", UP if ratio >= 1 else SIDE)
+    body = (df["Close"] - df["Open"]).abs()
+    small = body.iloc[-5:].mean() < 0.7 * body.iloc[-15:-5].mean()
+    card("حجم الشموع", "بتصغر (الزخم بيضعف)" if small else "مفيش ضعف واضح", SIDE if small else "#fff")
+    st.markdown("### مستويات مهمة")
+    recent = df.iloc[-21:-1]
+    atr = (df["High"] - df["Low"]).iloc[-14:].mean()
+    card("المقاومة (أعلى 20 شمعة)", f"{recent['High'].max():.2f}", DOWN)
+    card("الدعم (أقل 20 شمعة)", f"{recent['Low'].min():.2f}", UP)
+    card("وقف مقترح للحساب", f"{last['Close'] - 1.5 * atr:.2f}", SIDE)
+
 st.markdown("## حين تتكلم الشمعة")
 try:
     STOCKS = sorted(set(fetch_all()) | set(DEFAULT))
-    st.caption(f"عدد الأسهم المتاحة: {len(STOCKS)}")
 except Exception:
     STOCKS = sorted(DEFAULT)
-    st.warning("تعذر تحميل قايمة السوق كلها، وظاهر القايمة المختصرة بس. جرّب بعد شوية.")
-code = st.selectbox("اختار السهم (اكتب للبحث)", STOCKS, index=STOCKS.index("COMI"))
-if st.toggle("وضع الشارت (زي TradingView)"):
-    pro(code)
-    st.stop()
-frame = st.radio("الفريم", list(FRAMES), index=2, horizontal=True)
-rsi_min = 60
-with st.expander("الإعدادات والفرز"):
-    rsi_min = st.slider("الشمعة السماوي: RSI أكبر من", 40, 80, 60)
-    scan = st.button("افرز الأسهم")
+page = st.radio("القسم", ["الرئيسية", "الشارت", "التحليل", "الفرز", "الأدوات"],
+                horizontal=True, label_visibility="collapsed")
 
-df = load(code, frame)
-if df.empty:
-    st.warning("مفيش بيانات دلوقتي. جرّب بعد شوية.")
-else:
-    df = indicators(df, rsi_min)
-    last = df.iloc[-1]
-    st.markdown(f'<div class="card"><span>آخر سعر</span><b dir="ltr">{last["Close"]:.2f}</b></div>',
-                unsafe_allow_html=True)
-    st.caption(f"آخر شمعة: {df.index[-1]:%Y-%m-%d} — المصدر Yahoo وممكن يتأخر")
-    chart(df)
+if page in ("الشارت", "التحليل"):
+    code = st.selectbox("السهم", STOCKS, index=STOCKS.index("COMI"), key="code")
 
-st.markdown("### اتجاه الفريمات")
-for name in FRAMES:
-    data = load(code, name)
-    res = reading(indicators(data, rsi_min)) if not data.empty else None
-    text, color = (f"{res[1]} — {res[0]}%", res[2]) if res else ("لا توجد بيانات كافية", "#8c96a8")
-    st.markdown(f'<div class="card"><span>{name}</span><b style="color:{color}">{text}</b></div>',
-                unsafe_allow_html=True)
-st.caption("قراءة آلية من RSI وMACD والمتوسطات، وليست توصية.")
-
-if scan:
-    st.markdown("### نتيجة الفرز")
-    st.caption("الشرط: الشهري والأسبوعي متحققين، واليومي لسه")
-    found, missing, checked = [], [], 0
-    bar = st.progress(0.0, "بفحص السوق...")
-    rules = {"Open": "first", "High": "max", "Low": "min", "Close": "last", "Volume": "sum"}
-    for i in range(0, len(STOCKS), 40):
-        group = STOCKS[i:i + 40]
-        try:
-            data = batch(tuple(group))
-        except Exception:
-            data = pd.DataFrame()
-        for name in group:
+if page == "الرئيسية":
+    st.markdown("### أعلى 10 أسهم في آخر جلسة")
+    rows = []
+    with st.spinner("بحمّل السوق..."):
+        for i in range(0, len(STOCKS), 40):
+            group = STOCKS[i:i + 40]
             try:
-                day = data[name + ".CA"].dropna(subset=["Open", "High", "Low", "Close"])
-                if day.index.tz is not None:
-                    day = day.tz_localize(None)
-                frames = [day.resample("MS").agg(rules), day.resample("W-THU").agg(rules), day]
-                frames = [f.dropna(subset=["Close"]) for f in frames]
-                stale = (pd.Timestamp.now() - day.index[-1]).days > 10
-                if stale or any(len(f) < 27 for f in frames):
-                    missing.append(name)
-                    continue
-                ok = [bool(indicators(f, rsi_min)["ok"].iloc[-1]) for f in frames]
-                checked += 1
-                if ok[0] and ok[1] and not ok[2]:
-                    found.append({"السهم": name, "آخر سعر": round(float(day["Close"].iloc[-1]), 2),
-                                  "آخر شمعة": day.index[-1].strftime("%d-%m")})
+                data = batch(tuple(group))
             except Exception:
-                missing.append(name)
-        bar.progress(min(1.0, (i + 40) / len(STOCKS)), "بفحص السوق...")
-    bar.empty()
-    st.info(f"اتفحص {checked} سهم من {len(STOCKS)}، والمتحقق فيهم الشرط: {len(found)}")
-    if found:
-        st.dataframe(pd.DataFrame(found), hide_index=True, width="stretch")
-    if missing:
-        with st.expander(f"أسهم ما اتفحصتش لنقص البيانات: {len(missing)}"):
-            st.write("، ".join(missing))
+                continue
+            for name in group:
+                try:
+                    d = data[name + ".CA"].dropna(subset=["Close"])
+                    change = (d["Close"].iloc[-1] / d["Close"].iloc[-2] - 1) * 100
+                    rows.append((name, float(d["Close"].iloc[-1]), float(change), d.index[-1]))
+                except Exception:
+                    pass
+    if not rows:
+        st.warning("مفيش بيانات دلوقتي. جرّب بعد شوية.")
+    else:
+        latest = max(r[3] for r in rows)
+        rows = [r for r in rows if r[3] == latest]
+        st.caption(f"جلسة {latest:%d-%m-%Y} — {len(rows)} سهم متاح من Yahoo")
+        for n, (name, price, change, _) in enumerate(sorted(rows, key=lambda r: -r[2])[:10], 1):
+            card(f"{n}. {name}", f'<span dir="ltr">{price:.2f} &nbsp; {change:+.2f}%</span>',
+                 UP if change > 0 else DOWN)
+        st.markdown("### ملخص الأسهم المتاحة")
+        card("صاعدة", sum(r[2] > 0 for r in rows), UP)
+        card("هابطة", sum(r[2] < 0 for r in rows), DOWN)
+        card("ثابتة", sum(r[2] == 0 for r in rows), SIDE)
+
+elif page == "الشارت":
+    pro(code)
+
+elif page == "التحليل":
+    frame = st.radio("الفريم", list(FRAMES), index=2, horizontal=True)
+    df = load(code, frame)
+    if len(df) < 60:
+        st.warning("البيانات مش كفاية للتحليل على الفريم ده.")
+    else:
+        df = indicators(df, 60)
+        card("آخر سعر", f"{df['Close'].iloc[-1]:.2f}")
+        st.caption(f"آخر شمعة: {df.index[-1]:%d-%m-%Y}")
+        st.markdown("### اتجاه الفريمات")
+        for name in FRAMES:
+            data = load(code, name)
+            res = reading(indicators(data, 60)) if len(data) >= 60 else None
+            card(name, f"{res[1]} — {res[0]}%" if res else "لا توجد بيانات كافية",
+                 res[2] if res else "#8c96a8")
+        analysis(df)
+        st.caption("قراءة آلية وليست توصية.")
+
+elif page == "الفرز":
+    rsi_min = st.slider("RSI أكبر من", 40, 80, 60)
+    st.caption("الشرط: الشهري والأسبوعي متحققين، واليومي لسه")
+    if st.button("افرز الأسهم"):
+        found, missing, checked = [], [], 0
+        bar = st.progress(0.0, "بفحص السوق...")
+        rules = {"Open": "first", "High": "max", "Low": "min", "Close": "last", "Volume": "sum"}
+        for i in range(0, len(STOCKS), 40):
+            group = STOCKS[i:i + 40]
+            try:
+                data = batch(tuple(group))
+            except Exception:
+                data = pd.DataFrame()
+            for name in group:
+                try:
+                    day = data[name + ".CA"].dropna(subset=["Open", "High", "Low", "Close"])
+                    if day.index.tz is not None:
+                        day = day.tz_localize(None)
+                    frames = [day.resample("MS").agg(rules), day.resample("W-THU").agg(rules), day]
+                    frames = [f.dropna(subset=["Close"]) for f in frames]
+                    stale = (pd.Timestamp.now() - day.index[-1]).days > 10
+                    if stale or any(len(f) < 27 for f in frames):
+                        missing.append(name)
+                        continue
+                    ok = [bool(indicators(f, rsi_min)["ok"].iloc[-1]) for f in frames]
+                    checked += 1
+                    if ok[0] and ok[1] and not ok[2]:
+                        found.append({"السهم": name, "آخر سعر": round(float(day["Close"].iloc[-1]), 2),
+                                      "آخر شمعة": day.index[-1].strftime("%d-%m")})
+                except Exception:
+                    missing.append(name)
+            bar.progress(min(1.0, (i + 40) / len(STOCKS)), "بفحص السوق...")
+        bar.empty()
+        st.info(f"اتفحص {checked} سهم من {len(STOCKS)}، والمتحقق فيهم الشرط: {len(found)}")
+        if found:
+            st.dataframe(pd.DataFrame(found), hide_index=True, width="stretch")
+        if missing:
+            with st.expander(f"أسهم ما اتفحصتش لنقص البيانات: {len(missing)}"):
+                st.write("، ".join(missing))
+
+else:
+    st.markdown("### حاسبة المخاطر")
+    capital = st.number_input("رأس المال (جنيه)", 0.0, value=10000.0, step=1000.0)
+    risk = st.number_input("أقصى خسارة في الصفقة %", 0.1, 10.0, 1.0, 0.5)
+    entry = st.number_input("سعر الدخول", 0.0, value=10.0)
+    stop = st.number_input("وقف الخسارة", 0.0, value=9.5)
+    if entry > stop > 0:
+        qty = int(min(capital * risk / 100 / (entry - stop), capital / entry))
+        card("عدد الأسهم", qty, "#ffd21f")
+        card("قيمة الشراء", f"{qty * entry:,.2f}")
+        card("الخسارة لو ضرب الوقف", f"{qty * (entry - stop):,.2f}", DOWN)
+        st.caption("من غير العمولات والانزلاق السعري.")
+    else:
+        st.warning("وقف الخسارة لازم يكون أقل من سعر الدخول.")
