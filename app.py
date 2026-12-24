@@ -14,12 +14,11 @@ h2{color:#ffd21f!important;text-align:center}
 </style>""", unsafe_allow_html=True)
 
 STOCKS = ["COMI", "FWRY", "EAST", "ETEL", "TMGH", "HRHO", "ESRS", "AMOC", "ABUK", "SWDY"]
-FRAMES = {"شهري": ("1mo", "max", None), "أسبوعي": ("1wk", "max", None), "يومي": ("1d", "5y", None),
-          "4 ساعات": ("1h", "1y", "4h"), "ساعة": ("1h", "1y", None)}
+FRAMES = {"شهري": ("1mo", "max"), "أسبوعي": ("1wk", "max"), "يومي": ("1d", "5y")}
 
 @st.cache_data(ttl=300, show_spinner=False)
 def load(code, frame):
-    interval, period, rule = FRAMES[frame]
+    interval, period = FRAMES[frame]
     try:
         df = yf.Ticker(code + ".CA").history(period=period, interval=interval)
     except Exception:
@@ -27,9 +26,6 @@ def load(code, frame):
     if df.empty:
         return df
     df.index = df.index.tz_localize(None)
-    if rule:
-        df = df.resample(rule).agg({"Open": "first", "High": "max", "Low": "min",
-                                    "Close": "last", "Volume": "sum"})
     return df.dropna(subset=["Open", "High", "Low", "Close"])
 
 def indicators(df, rsi_min):
@@ -125,15 +121,15 @@ st.caption("قراءة آلية من RSI وMACD والمتوسطات، وليس�
 
 if scan:
     st.markdown("### نتيجة الفرز")
-    st.caption("الشرط: الشهري والأسبوعي واليومي متحققين، و4 ساعات لسه")
+    st.caption("الشرط: الشهري والأسبوعي متحققين، واليومي لسه")
     found, missing = [], []
     for s in STOCKS:
-        frames = [load(s, f) for f in ["شهري", "أسبوعي", "يومي", "4 ساعات"]]
+        frames = [load(s, f) for f in FRAMES]
         if any(len(x) < 27 for x in frames):
             missing.append(s)
             continue
         ok = [bool(indicators(x, rsi_min)["ok"].iloc[-1]) for x in frames]
-        if all(ok[:3]) and not ok[3]:
+        if all(ok[:2]) and not ok[2]:
             found.append(s)
     st.success("، ".join(found) if found else "مفيش سهم محقق الشرط في اللي اتفحص")
     if missing:
