@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
@@ -6,6 +7,7 @@ import yfinance as yf
 
 st.set_page_config(page_title="حين تتكلم الشمعة", layout="wide")
 st.markdown("<style>.stApp{direction:rtl}</style>", unsafe_allow_html=True)
+st.markdown("<style>.block-container{padding:2.5rem .3rem 1rem}</style>", unsafe_allow_html=True)
 
 FRAMES = {"يومي": ("1d", "5y", None), "أسبوعي": ("1wk", "max", None), "شهري": ("1mo", "max", None),
           "4 ساعات": ("1h", "1y", "4h"), "ساعة": ("1h", "1y", None), "30 دقيقة": ("30m", "60d", None),
@@ -37,53 +39,37 @@ def indicators(df, rsi_min):
     df.iloc[:26, df.columns.get_loc("ok")] = False
     return df
 
-def chart(df):
-    candles, volume, lines = [], [], {"rsi": [], "macd": [], "signal": []}
-    for t, r in df.tail(600).iterrows():
-        time = int(t.timestamp())
-        up = r["Close"] >= r["Open"]
-        bar = {"time": time, "open": r["Open"], "high": r["High"], "low": r["Low"], "close": r["Close"]}
-        if r["ok"]:
-            bar.update(color="#00e5ff", wickColor="#00e5ff")
-        candles.append(bar)
-        volume.append({"time": time, "value": r["Volume"], "color": "#26a69a66" if up else "#ef535066"})
-        for k in lines:
-            if pd.notna(r[k]):
-                lines[k].append({"time": time, "value": r[k]})
-    data = json.dumps({"c": candles, "v": volume, **lines})
-    components.html("""<div id="i" style="direction:ltr;color:#d1d4dc;background:#131722;font:13px sans-serif;padding:6px"></div>
-<div id="c" style="height:580px;direction:ltr"></div>
-<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
-<script>
-const D=__DATA__,ch=LightweightCharts.createChart(document.getElementById('c'),{autoSize:true,
-layout:{background:{color:'#131722'},textColor:'#d1d4dc'},grid:{vertLines:{color:'#2a2e39'},horzLines:{color:'#2a2e39'}},
-crosshair:{mode:0},timeScale:{timeVisible:true},handleScroll:{vertTouchDrag:false}});
-const s=ch.addCandlestickSeries({upColor:'#26a69a',downColor:'#ef5350',wickUpColor:'#26a69a',wickDownColor:'#ef5350',borderVisible:false});
-s.setData(D.c);s.priceScale().applyOptions({scaleMargins:{top:.04,bottom:.4}});
-const pane=(id,top,bottom)=>ch.priceScale(id).applyOptions({scaleMargins:{top,bottom}});
-ch.addHistogramSeries({priceScaleId:'v',priceLineVisible:false,lastValueVisible:false}).setData(D.v);pane('v',.5,.4);
-const line=(id,data,color)=>ch.addLineSeries({priceScaleId:id,color,lineWidth:1,priceLineVisible:false}).setData(data);
-line('rsi',D.rsi,'#7e57c2');pane('rsi',.63,.19);
-line('macd',D.macd,'#2962ff');line('macd',D.signal,'#ff6d00');pane('macd',.83,0);
-const info=b=>document.getElementById('i').textContent=`O ${b.open.toFixed(2)}  H ${b.high.toFixed(2)}  L ${b.low.toFixed(2)}  C ${b.close.toFixed(2)}`;
-info(D.c[D.c.length-1]);ch.subscribeCrosshairMove(e=>info(e.seriesData.get(s)||D.c[D.c.length-1]));
-ch.timeScale().setVisibleLogicalRange({from:D.c.length-70,to:D.c.length+4});
-</script>""".replace("__DATA__", data), height=630)
+ORDER = ["شهري", "أسبوعي", "يومي", "4 ساعات", "ساعة", "30 دقيقة", "15 دقيقة", "5 دقائق"]
+GAPS = [2592000, 604800, 86400, 14400, 3600, 1800, 900, 300]
 
-st.title("حين تتكلم الشمعة")
+def design(symbol):
+    frames, short = [], []
+    daily = load(symbol + ".CA", "يومي")
+    for name, gap in zip(ORDER, GAPS):
+        df = load(symbol + ".CA", name)
+        rows = [{"t": int(t.timestamp()), "o": float(r.Open), "h": float(r.High), "l": float(r.Low),
+                 "c": float(r.Close), "v": float(r.Volume)} for t, r in df.tail(120).iterrows()]
+        if len(rows) < 120:
+            short.append(name)
+            first = rows[0] if rows else {"t": int(daily.index[-1].timestamp()), "c": float(daily.Close.iloc[-1])}
+            flat = {k: first["c"] for k in "ohlc"}
+            count = 120 - len(rows)
+            rows = [{**flat, "v": 0, "t": first["t"] - (count - i) * gap} for i in range(count)] + rows
+        frames.append(rows)
+    if short:
+        st.warning("بيانات ناقصة، متعتمدش على قراءتها: " + "، ".join(short))
+    page = open(Path(__file__).with_name("chart.html"), encoding="utf-8").read()
+    page = page.replace("__REAL__", json.dumps(frames)).replace("__SYM__", json.dumps(symbol))
+    components.html(page, height=780)
+
 code = st.text_input("رمز السهم", "COMI").strip().upper()
-frame = st.selectbox("الفريم", list(FRAMES))
-rsi_min = st.slider("RSI أكبر من", 40, 80, 60)
+if not code.isalnum() or load(code + ".CA", "يومي").empty:
+    st.warning("مفيش بيانات للرمز ده. راجع الرمز أو جرّب بعد شوية.")
+else:
+    design(code)
 
-tab1, tab2 = st.tabs(["الشارت", "الفرز"])
-with tab1:
-    df = load(code + ".CA", frame)
-    if df.empty:
-        st.warning("مفيش بيانات للرمز ده. راجع الرمز أو جرّب بعد شوية.")
-    else:
-        st.caption(f"آخر شمعة: {df.index[-1]:%Y-%m-%d %H:%M} (ممكن تكون متأخرة)")
-        chart(indicators(df, rsi_min))
-with tab2:
+with st.expander("فرز السوق"):
+    rsi_min = st.slider("RSI أكبر من", 40, 80, 60)
     st.write("الشرط: الشهري والأسبوعي واليومي متحققين، و4 ساعات لسه")
     codes = st.text_area("رموز الأسهم", "COMI,FWRY,EAST,ETEL,TMGH,HRHO,ESRS,AMOC,ABUK,SWDY")
     if st.button("ابدأ الفرز"):

@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>حين تتكلم الشمعة</title>
+<meta name="claude:search" content="نموذج تصميم لشارت شموع باللغة العربية ببيانات تجريبية. يعرض متوسطات متحركة ومناطق دعم ومقاومة ودرجة قوة وبطاقات للفريمات الزمنية.">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#050b1a;--panel:#0b1730;--line:#1d3a66;--text:#eef4ff;--mute:#93a8cc;--gold:#ffd54a;--up:#1ee676;--down:#ff3d52;--side:#ffc83d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Cairo,Tahoma,sans-serif;font-weight:500}
+main{max-width:900px;margin:auto;padding:10px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:8px 12px}
+h1{margin:0;font-size:1.25rem;color:var(--gold);font-weight:800}
+small{color:var(--mute)}
+#score{display:flex;justify-content:space-between;align-items:center;margin:8px 0;padding:8px 14px;border:2px solid;border-radius:12px;background:var(--panel)}
+#score b{font-size:1.5rem;font-weight:800}
+#c{height:440px;direction:ltr;border:1px solid var(--line)}
+#ohlc{direction:ltr;text-align:left;font:13px sans-serif;background:#131722;padding:6px 8px;min-height:44px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.8rem;margin:6px 2px}
+#frames{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+button{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 2px;font-size:.78rem}
+button b{display:block;font-size:.95rem}
+button[aria-pressed=true]{border:2px solid var(--gold)}
+i{display:block;height:4px;border-radius:2px;margin:3px 6px 0}
+p{font-size:.8rem;color:var(--mute);text-align:center}
+</style>
+<style>
+:root{--bg:#020817;--panel:#06142e;--line:#1668d8;--up:#00ff85;--down:#ff3347;--side:#ffd900;--gold:#ffd21f;--text:#fff}
+main{padding:6px}
+header,#frames button,#rows,#bar{box-shadow:0 0 10px #1668d888,inset 0 0 12px #1668d833}
+header h1{text-shadow:0 0 10px #ffd21f}
+#pill{border:2px solid var(--up);border-radius:10px;padding:4px 8px;box-shadow:0 0 12px #00ff8588;font-size:.8rem;text-align:center}
+#c{position:relative;height:420px;border:1px solid var(--line);box-shadow:0 0 12px #1668d888}
+.zone{position:absolute;left:0;right:56px;height:20px;margin-top:-10px;z-index:3;pointer-events:none;font-size:.75rem;text-align:center;line-height:18px;direction:rtl;border-block:1px solid}
+#res{background:#ff334740;border-color:var(--down);box-shadow:0 0 10px var(--down)}
+#sup{background:#00ff8533;border-color:var(--up);box-shadow:0 0 10px var(--up)}
+#score{display:block;text-align:center;border-radius:50%/22px;padding:18px;background:linear-gradient(#00ff8555,#ffd90055 60%,#ff334766);box-shadow:0 0 22px #00d9ff99}
+#score span{display:block;font-size:1.4rem;font-weight:800;text-shadow:0 0 10px currentColor}
+#score b{font-size:2.2rem;color:#fff!important}
+#stars{color:var(--gold);font-size:1.5rem;letter-spacing:4px;text-shadow:0 0 8px var(--gold)}
+#rows,#bar{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:4px 12px;margin:8px 0}
+#rows div{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #1668d855}
+#bar{display:flex;justify-content:space-between;font-weight:800;padding:10px 12px}
+#frames button b{text-shadow:0 0 8px currentColor}
+#frames i{box-shadow:0 0 8px currentColor}
+button[aria-pressed=true]{box-shadow:0 0 16px var(--gold)!important}
+</style>
+</head>
+<body>
+<main>
+<header><div><h1>حين تتكلم الشمعة</h1><small>بيانات Yahoo وممكن تكون متأخرة</small></div><div id="pill">الفريم الحالي<br><b id="now"></b></div></header>
+<details id="set"><summary>⚙ الإعدادات</summary><div id="opts"></div></details>
+<style>#set{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:6px 10px;margin:8px 0}#opts label{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0}#opts input{font:inherit}#opts input[type=checkbox]{width:22px;height:22px}#opts input[type=number]{width:70px}#p>div{height:130px;direction:ltr;margin-top:6px;border:1px solid var(--line)}</style>
+<div id="ohlc"></div>
+<div id="c" role="img" aria-label="شارت الشموع"></div>
+<div class="legend"><span style="color:#1ee676">● متوسط 9</span><span style="color:#ffd54a">● متوسط 21</span><span style="color:#00e5ff">● متوسط 34</span><span style="color:#d84bff">● متوسط 50</span><span style="color:#2f8cff">● متوسط 100</span><span style="color:var(--up)">▲ كسر قمة</span><span style="color:var(--down)">▼ كسر قاع</span></div>
+<div id="p"></div>
+<div class="legend"></div>
+<div id="frames"></div>
+<div style="margin-top:10px" id="score"><span id="state"></span><b id="num"></b><div id="stars"></div></div>
+<div id="rows"></div>
+<div id="bar"></div>
+<p>اضغط على أي فريم لعرض شارته. الدرجة مبنية على RSI وMACD والمتوسطات، وليست توصية شراء أو بيع.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+const REAL=__REAL__,SYM=__SYM__;
+const names=['شهري','أسبوعي','يومي','4 ساعات','ساعة','30 دقيقة','15 دقيقة','5 دقائق'];
+const drift=[.09,.08,.06,.07,.05,.01,-.02,-.05];
+function make(seed,d){let s=seed,p=30,a=[];const r=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<120;i++){const o=p,c=o+(r()-.5+d)*.7;a.push({o,c,h:Math.max(o,c)+r()*.25,l:Math.min(o,c)-r()*.25});p=c}return a}
+function ema(v,n){let e=v[0];return v.map(x=>e+=(x-e)*2/(n+1))}
+function analyse(a){const v=a.map(k=>k.c),last=v.length-1;let g=0,l=0;for(let i=last-13;i<=last;i++){const d=v[i]-v[i-1];d>0?g+=d:l-=d}
+const rsi=100*g/(g+l||1),f=ema(v,12),s=ema(v,26),m=v.map((_,i)=>f[i]-s[i]),sig=ema(m,9),e=[ema(v,9),ema(v,21),ema(v,50)];
+const macd=(m[last]>0?50:0)+(m[last]>sig[last]?50:0),trend=((v[last]>e[0][last])+(e[0][last]>e[1][last])+(e[1][last]>e[2][last]))*100/3;
+const score=Math.round(rsi*.35+macd*.35+trend*.3);return{a,e,score,parts:[rsi,macd,trend]}}
+const data=REAL.map(a=>analyse(a));
+const W=i=>(cfg.w&&cfg.w[i])||[35,35,30,58,42];
+const look=(s,i=sel)=>s>=W(i)[3]?['صاعد','var(--up)']:s<=W(i)[4]?['هابط','var(--down)']:['جانبي','var(--side)'];
+const DEF={m0:true,m1:true,m2:true,m3:true,m4:true,c0:'#00ff85',c1:'#ffd900',c2:'#00e5ff',c3:'#d84bff',c4:'#2f8cff',vol:true,bos:true,zone:true,bb:false,rsi:true,macd:true,rc:'#7e57c2',rw:1,rls:0,mc:'#2962ff',mw:1,mls:0,sc:'#ff6d00',sw:1,sls:0,ew:2,els:0,rp:14,mf:12,ms:26,mg:9,vd:false,st:false,extra:0,cx:'#ffffff',up:'#00ff85',down:'#ff3347',side:'#8c96a8'};
+let cfg={...DEF},subs=[];try{Object.assign(cfg,JSON.parse(localStorage.getItem('cfg')||'{}'))}catch(e){}
+const PER=[9,21,34,50,100];
+[['up','لون الصاعد'],['down','لون الهابط'],['side','لون العرضي'],...PER.flatMap((n,i)=>[['m'+i,'متوسط '+n],['c'+i,'لون متوسط '+n]]),['extra','متوسط إضافي (اكتب المدة)'],['cx','لونه'],['bb','بولينجر'],['rsi','RSI'],['rp','مدة RSI'],['macd','MACD'],['mf','MACD السريع'],['ms','MACD البطيء'],['mg','خط الإشارة'],['vd','تحريك الشارت فوق وتحت'],['st','ستوكاستك'],['vol','الحجم'],['bos','إشارات BOS'],['zone','الدعم والمقاومة']].forEach(([k,t])=>{const l=document.createElement('label'),i=document.createElement('input');i.type=typeof DEF[k]==='boolean'?'checkbox':typeof DEF[k]==='number'?'number':'color';i.dataset.k=k;i[i.type==='checkbox'?'checked':'value']=cfg[k];
+i.onchange=()=>{cfg[k]=i.type==='checkbox'?i.checked:i.value;save();draw()};l.append(t,i);document.getElementById('opts').append(l)});
+function save(){try{localStorage.setItem('cfg',JSON.stringify(cfg))}catch(e){}}
+const reset=document.createElement('input');reset.type='button';reset.value='رجوع للألوان الأساسية';reset.onclick=()=>{cfg={...DEF};save();document.querySelectorAll('input[data-k]').forEach(i=>i[i.type==='checkbox'?'checked':'value']=cfg[i.dataset.k]);show()};document.getElementById('opts').append(reset);
+function paint(bars){return bars.map((b,i)=>{const near=bars.slice(Math.max(0,i-13),i+1),avg=near.reduce((t,k)=>t+k.high-k.low,0)/near.length,f=Math.abs(b.close-b.open)/avg;const col=f<.25?cfg.side:(b.close>=b.open?cfg.up:cfg.down)+(f<.55?'99':'');return{...b,color:col,wickColor:col}})}
+function extras(main,bars,d,T){const v=d.a.map(k=>k.c),line=(ch,vals,color)=>ch.addLineSeries({color,lineWidth:2,priceLineVisible:false,lastValueVisible:false}).setData(vals.map((p,i)=>({time:T(i),value:p})));
+const n=Math.min(100,Math.max(0,parseInt(cfg.extra)||0));if(n>1)line(main,ema(v,n),cfg.cx);
+if(cfg.bb){const mid=[],sd=[];v.forEach((_,i)=>{const w=v.slice(Math.max(0,i-19),i+1),m=w.reduce((a,b)=>a+b)/w.length;mid.push(m);sd.push(Math.sqrt(w.reduce((a,b)=>a+(b-m)**2,0)/w.length))});[-2,0,2].forEach(k=>line(main,mid.map((m,i)=>m+k*sd[i]),'#7fb2ff'))}
+const k=(cfg.rsi?1:0)+(cfg.macd?1:0)+(cfg.st?1:0),h=.16;main.priceScale('right').applyOptions({scaleMargins:{top:.04,bottom:k*h+.05}});main.priceScale('vol').applyOptions({scaleMargins:{top:Math.max(0,.86-k*h),bottom:k*h}});
+const inside=(id,vals,color,slot,lw=1,ls=0,more={})=>{main.addLineSeries({priceScaleId:id,color,lineWidth:+lw,lineStyle:+ls,...more,priceLineVisible:false,lastValueVisible:false,title:''}).setData(vals.map((p,i)=>({time:T(i),value:p})));main.priceScale(id).applyOptions({scaleMargins:{top:1-(slot+1)*h+.02,bottom:slot*h}})};
+main.applyOptions({handleScroll:{vertTouchDrag:!!cfg.vd,horzTouchDrag:true,pressedMouseMove:true},handleScale:{pinch:true,mouseWheel:true,axisPressedMouseMove:{time:true,price:true},axisDoubleClickReset:{time:true,price:true}},kineticScroll:{touch:true,mouse:true},timeScale:{rightOffset:8,minBarSpacing:2},crosshair:{mode:0}});if(cfg.vd)setTimeout(()=>{if(main===chart)main.priceScale('right').applyOptions({autoScale:false})},300);
+const num=(x,d)=>Math.min(100,Math.max(2,parseInt(x)||d));
+if(cfg.macd){const f=ema(v,num(cfg.mf,12)),sl=ema(v,num(cfg.ms,26)),m=v.map((_,i)=>f[i]-sl[i]),g=ema(m,num(cfg.mg,9));main.addHistogramSeries({priceScaleId:'macd',priceLineVisible:false,lastValueVisible:false}).setData(m.map((x,i)=>({time:T(i),value:x-g[i],color:x>=g[i]?(i&&x-g[i]<m[i-1]-g[i-1]?'#b2dfdb':'#26a69a'):(i&&x-g[i]>m[i-1]-g[i-1]?'#ffcdd2':'#ff5252')})));inside('macd',m,cfg.mc,0,cfg.mw,cfg.mls);inside('macd',g,cfg.sc,0,cfg.sw,cfg.sls)}
+if(cfg.rsi){const p=num(cfg.rp,14);let ag=0,al=0;const r=v.map((x,i)=>{if(!i)return 50;const ch=x-v[i-1],n=Math.min(i,p);ag+=(Math.max(ch,0)-ag)/n;al+=(Math.max(-ch,0)-al)/n;return 100*ag/(ag+al||1)});inside('rsi',r,cfg.rc,cfg.macd?1:0,cfg.rw,cfg.rls,{autoscaleInfoProvider:()=>({priceRange:{minValue:0,maxValue:100}})})}
+if(cfg.st){const k14=d.a.map((b,i)=>{const w=d.a.slice(Math.max(0,i-13),i+1),hi=Math.max(...w.map(q=>q.h)),lw=Math.min(...w.map(q=>q.l));return 100*(b.c-lw)/(hi-lw||1)}),sm=a=>a.map((_,i)=>{const w=a.slice(Math.max(0,i-2),i+1);return w.reduce((p,q)=>p+q)/w.length}),sk=sm(k14),slot=(cfg.macd?1:0)+(cfg.rsi?1:0);inside('stoch',sk,'#00e5ff',slot);inside('stoch',sm(sk),'#ff9f1a',slot)}
+document.querySelector('.legend').innerHTML=PER.map((p,i)=>cfg['m'+i]?`<span style="color:${cfg['c'+i]}">● متوسط ${p}</span>`:'').join('')}
+const box=document.getElementById('c');let sel=2,chart;
+function draw(){if(!window.LightweightCharts){box.textContent='تعذر تحميل الشارت، أعد فتح الصفحة';return}if(chart)chart.remove();const L=LightweightCharts,d=data[sel];
+chart=L.createChart(box,{autoSize:true,layout:{background:{color:'#020817'},textColor:'#d1d4dc'},grid:{vertLines:{color:'#2a2e39'},horzLines:{color:'#2a2e39'}},crosshair:{mode:0},timeScale:{timeVisible:sel>2}});
+const gap=[2592000,604800,86400,14400,3600,1800,900,300][sel],T=i=>data[sel].a[i].t;
+const bars=d.a.map((k,i)=>({time:T(i),open:k.o,high:k.h,low:k.l,close:k.c,vol:k.v}));
+const s=chart.addCandlestickSeries({upColor:cfg.up,downColor:cfg.down,wickUpColor:cfg.up,wickDownColor:cfg.down,borderVisible:false});s.setData(G().paint?((h,c)=>bars.map((b,i)=>h[i]?{...b,color:c,wickColor:c}:b))(test().hits,G().col):bars);
+s.priceScale().applyOptions({scaleMargins:{top:.05,bottom:.22}});
+const v=chart.addHistogramSeries({priceScaleId:'vol',priceFormat:{type:'volume'},lastValueVisible:false,priceLineVisible:false});v.setData(bars.map(b=>({time:b.time,value:b.vol,color:b.close>=b.open?'#26a69a80':'#ef535080'})));chart.priceScale('vol').applyOptions({scaleMargins:{top:.82,bottom:0}});
+const closes=d.a.map(k=>k.c);[d.e[0],d.e[1],ema(closes,34),d.e[2],ema(closes,100)].forEach((l,j)=>{if(cfg['m'+j])chart.addLineSeries({color:cfg['c'+j],lineWidth:+cfg.ew,lineStyle:+cfg.els,priceLineVisible:false,lastValueVisible:false}).setData(l.map((p,i)=>({time:T(i),value:p})))});
+const old=d.a.slice(50,-3);const zones=[['res','مقاومة قوية',Math.max(...old.map(k=>k.h))],['sup','دعم قوي',Math.min(...old.map(k=>k.l))]].map(([id,t,p])=>{const z=document.createElement('div');z.id=id;z.className='zone';z.textContent=t;box.append(z);return[z,p]});
+const mine=chart;(function place(){if(mine!==chart){zones.forEach(([z])=>z.remove());return}zones.forEach(([z,p])=>{const y=s.priceToCoordinate(p);z.style.display=!cfg.zone||y===null||y<0||y>box.clientHeight-30?'none':'block';z.style.top=y+'px'});requestAnimationFrame(place)})();
+const marks=[];for(let i=10;i<120;i++){const prev=d.a.slice(i-10,i),top=Math.max(...prev.map(k=>k.h)),bot=Math.min(...prev.map(k=>k.l)),k=d.a[i],b=d.a[i-1].c;
+if(k.c>top&&b<=top)marks.push({time:T(i),position:'belowBar',shape:'arrowUp',color:'#26a69a',text:'BOS'});if(k.c<bot&&b>=bot)marks.push({time:T(i),position:'aboveBar',shape:'arrowDown',color:'#ef5350',text:'BOS'})}v.applyOptions({visible:cfg.vol});s.setMarkers(cfg.bos?marks:[]);zones.forEach(([z])=>z.hidden=!cfg.zone);extras(chart,bars,d,T);
+chart.timeScale().setVisibleLogicalRange({from:70,to:122});
+const info=b=>{const f=x=>x.toFixed(2),ch=(b.close/b.open-1)*100;document.getElementById('ohlc').innerHTML=`<span style="color:${ch>=0?'#26a69a':'#ef5350'}">O ${f(b.open)} &nbsp;H ${f(b.high)} &nbsp;L ${f(b.low)} &nbsp;C ${f(b.close)} &nbsp;(${ch.toFixed(2)}%)</span><br>Vol ${b.vol.toLocaleString('en')} `};
+info(bars[119]);chart.subscribeCrosshairMove(e=>info(bars.find(b=>b.time===e.time)||bars[119]))}
+function show(){const s=data[sel].score,[t,c]=look(s);document.getElementById('now').textContent=names[sel];const st=document.getElementById('state');st.textContent='حالة الفريم: '+t;document.getElementById('num').textContent=s+' / 100';document.getElementById('score').style.borderColor=c;document.getElementById('num').style.color=c;
+document.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===sel));draw()}
+data.forEach((d,i)=>{const b=document.createElement('button'),[t,c]=look(d.score);b.innerHTML=`${names[i]}<b style="color:${c}">${t}</b>${d.score}%<i style="background:${c}"></i>`;b.onclick=()=>{sel=i;show()};document.getElementById('frames').append(b)});
+const base=show;show=function(){base();const d=data[sel],last=d.a.slice(-20),v=k=>Math.abs(k.c-k.o)+.07,sum=a=>a.reduce((t,k)=>t+v(k),0);
+document.getElementById('stars').textContent='★'.repeat(Math.max(1,Math.round(d.score/20)));
+const agree=Math.round(data.filter((x,i)=>look(x.score,i)[0]===look(d.score)[0]).length/data.length*100);
+const rows=[['قوة الاتجاه',d.score],['السيولة (آخر 5 شموع)',Math.min(100,Math.round(sum(last.slice(-5))/5/(sum(last)/20)*50))],['ضغط الشراء',Math.round(sum(last.filter(k=>k.c>=k.o))/sum(last)*100)],['توافق الفريمات',agree]];
+document.getElementById('rows').innerHTML=rows.map(([n,x])=>`<div><span>${n}</span><b style="color:${look(x)[1]}">${x}%</b></div>`).join('');
+const c=d.a[119].c,ch=(c/d.a[118].c-1)*100;document.getElementById('bar').innerHTML=`<span>${SYM}</span><span dir="ltr" style="color:var(--${ch>=0?'up':'down'})">${c.toFixed(3)} &nbsp;${ch.toFixed(2)}%</span>`};
+[['zt','حجم الجداول',60,160,100],['zc','ارتفاع الشارت',260,1100,Math.max(420,Math.round(innerHeight*.78))]].forEach(([k,t,min,max,def])=>{const l=document.createElement('label'),i=document.createElement('input');i.type='range';i.min=min;i.max=max;
+let val=def;try{val=+localStorage.getItem(k)||def}catch(e){}
+const apply=()=>{if(k==='zt')['frames','score','rows','bar'].forEach(id=>document.getElementById(id).style.zoom=i.value/100);else document.getElementById('c').style.height=i.value+'px';try{localStorage.setItem(k,i.value)}catch(e){}};
+i.value=val;i.oninput=apply;l.append(t,i);document.getElementById('opts').append(l);apply()});
+const pw=document.createElement('details');pw.style.cssText='border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:6px 10px;margin:8px 0';
+pw.innerHTML='<summary>إعدادات القوة: <b id="fn"></b></summary><label>ضبط يدوي للفريم ده <input type="checkbox" id="man"></label>'+['وزن RSI','وزن MACD','وزن المتوسطات','صاعد من درجة','هابط حتى درجة'].map(t=>`<div style="display:flex;justify-content:space-between;padding:4px 0">${t}<input type="number" class="wv" min="0" max="100" style="width:70px"></div>`).join('');
+document.getElementById('set').after(pw);const man=document.getElementById('man'),wv=[...pw.querySelectorAll('.wv')];
+function keep(){cfg.w={...cfg.w};if(man.checked)cfg.w[sel]=wv.map((i,j)=>Math.min(100,Math.max(0,+i.value||0)));else delete cfg.w[sel];save();show()}
+man.onchange=keep;wv.forEach(i=>i.onchange=keep);
+const base2=show;show=function(){data.forEach((d,i)=>{const w=W(i),sum=w[0]+w[1]+w[2];d.score=sum?Math.round(d.parts.reduce((t,p,j)=>t+p*w[j],0)/sum):0});base2();
+document.querySelectorAll('#frames button').forEach((b,i)=>{const d=data[i],[t,c]=look(d.score,i);b.innerHTML=`${names[i]}<b style="color:${c}">${t}</b>${d.score}%<i style="background:${c}"></i>`});
+document.getElementById('fn').textContent=names[sel];man.checked=!!(cfg.w&&cfg.w[sel]);W(sel).forEach((x,j)=>{wv[j].value=x;wv[j].disabled=!man.checked})};
+const boxCss='border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:6px 12px;margin:8px 0';
+const tr=document.createElement('div');tr.id='tr';tr.style.cssText=boxCss;document.getElementById('ohlc').before(tr);
+const sum=document.createElement('div');sum.id='sum';sum.style.cssText=boxCss;document.getElementById('bar').after(sum);
+const st2=document.createElement('style');st2.textContent='#tr div,#sum div{display:flex;justify-content:space-between;padding:3px 0}';document.head.append(st2);
+const base3=draw;draw=function(){base3();if(!window.LightweightCharts)return;const d=data[sel],a=d.a,gap=[2592000,604800,86400,14400,3600,1800,900,300][sel],T=i=>data[sel].a[i].t;
+const seg=(from,fn,o)=>{const l=chart.addLineSeries({lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false,...o});l.setData(a.slice(from).map((_,i)=>({time:T(from+i),value:fn(from+i)})));return l};
+const n=60,st=120-n,ys=a.slice(st).map(k=>k.c),mx=(n-1)/2,my=ys.reduce((p,q)=>p+q)/n;
+const sl=ys.reduce((p,y,i)=>p+(i-mx)*(y-my),0)/ys.reduce((p,y,i)=>p+(i-mx)**2,0),line=i=>my+sl*(i-st-mx),dev=Math.sqrt(ys.reduce((p,y,i)=>p+(y-line(st+i))**2,0)/n);
+const recent=a.slice(-21,-1),res=Math.max(...recent.map(k=>k.h)),sup=Math.min(...recent.map(k=>k.l));
+if(cfg.rsi)[30,50,70].forEach(v=>seg(0,()=>v,{priceScaleId:'rsi',color:'#787b86',lineStyle:2,autoscaleInfoProvider:()=>({priceRange:{minValue:0,maxValue:100}})}));
+const full=[0,1,2,3,4].every(i=>look(data[i].score,i)[1]==='var(--up)')&&a[119].c>a[119].o;
+};
+const base4=show;show=function(){base4();const d=data[sel],a=d.a,c=a[119].c,up=look(d.score)[1]==='var(--up)';
+tr.innerHTML=[0,1,2,3,4].map(i=>{const[t,col]=look(data[i].score,i),ar=col==='var(--up)'?'↗':col==='var(--down)'?'↘':'↔';return`<div><span>${names[i]}</span><b style="color:${col}">${ar} ${t}</b></div>`}).join('');
+const atr=a.slice(-14).reduce((p,k)=>p+k.h-k.l,0)/14,lo=c-atr/2,stop=lo-1.5*atr,risk=c-stop,ups=data.filter((x,i)=>look(x.score,i)[1]==='var(--up)').length;
+const row=(t,v,col='#fff')=>`<div><span>${t}</span><b style="color:${col}">${v}</b></div>`;
+sum.innerHTML=row('توافق الفريمات الصاعدة',ups+' / 8','var(--gold)')+(up?row('منطقة الدخول',`<span dir="ltr">${lo.toFixed(2)} – ${c.toFixed(2)}</span>`,'var(--gold)')+row('الهدف الأول',(c+1.5*risk).toFixed(2),'var(--up)')+row('الهدف الثاني',(c+2.5*risk).toFixed(2),'var(--up)')+row('وقف الخسارة',stop.toFixed(2),'var(--down)'):row('فرصة الشراء','الفريم مش صاعد','var(--side)'))};
+const st3=document.createElement('style');st3.textContent='#c{height:78vh}body.full #c{position:fixed!important;inset:0;height:100%!important;z-index:50;margin:0;border-radius:0}#fs{width:100%;margin:6px 0}body.full #fs{position:fixed;width:auto;left:8px;top:calc(8px + env(safe-area-inset-top,0px));z-index:60}[data-off]{display:none!important}';document.head.append(st3);
+const fs=document.createElement('button');fs.id='fs';fs.textContent='⛶ ملء الشاشة';fs.onclick=()=>{fs.textContent=document.body.classList.toggle('full')?'✕ خروج':'⛶ ملء الشاشة'};document.body.append(fs);
+[['tr','جدول الاتجاهات'],['frames','بطاقات الفريمات'],['score','خزان القوة'],['rows','جدول السيولة'],['sum','جدول الدخول'],['bar','شريط السعر'],['ohlc','بيانات الشمعة']].forEach(([id,t])=>{const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';let on=true;try{on=localStorage.getItem('v_'+id)!=='0'}catch(e){}
+const apply=()=>{document.getElementById(id).toggleAttribute('data-off',!i.checked);try{localStorage.setItem('v_'+id,i.checked?'1':'0')}catch(e){}};i.checked=on;i.onchange=apply;l.append('إظهار '+t,i);document.getElementById('opts').append(l);apply()});
+const st5=document.createElement('style');st5.textContent='main{padding:0}header,#fs{display:none}body.full #fs{display:block}#tv{position:sticky;top:env(safe-area-inset-top,0px);z-index:40;background:#131722;border-bottom:1px solid #2a2e39}#tv>div{display:flex;align-items:center;gap:4px;overflow-x:auto;padding:4px 6px;white-space:nowrap}#tv input{font:inherit;font-size:.82rem;background:none;border:0;color:#d1d4dc;padding:5px 8px;border-radius:6px}#tv input.on{background:#2962ff;color:#fff}#ind{max-height:55vh;overflow:auto;background:#1e222d;padding:6px 12px}#ind label{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #2a2e39}#ind input{width:22px;height:22px}#c{border-radius:0;box-shadow:none;border:0}';document.head.append(st5);
+const tv=document.createElement('div');tv.id='tv';tv.innerHTML='<div><b>'+SYM+'</b><small>Yahoo (ممكن تتأخر)</small></div><div id="tb"></div><div id="ind" hidden></div>';document.querySelector('main').prepend(tv);
+const tb=document.getElementById('tb'),ind=document.getElementById('ind'),btn=(t,fn)=>{const b=document.createElement('input');b.type='button';b.value=t;b.onclick=fn;tb.append(b);return b};
+btn('ƒx المؤشرات',()=>ind.hidden=!ind.hidden);btn('⚙',()=>{const s=document.getElementById('set');s.open=true;s.scrollIntoView()});btn('⛶',()=>fs.onclick());
+const tfs=['1M','1W','1D','4h','1h','30m','15m','5m'].map((t,i)=>btn(t,()=>{sel=i;show()}));
+['m0','m1','m2','m3','m4','bb','rsi','macd','st','vol','bos','zone'].forEach(k=>ind.append(document.querySelector(`#opts input[data-k="${k}"]`).parentNode));
+document.getElementById('ohlc').after(document.getElementById('c'));tv.after(document.getElementById('ohlc'),document.getElementById('c'));
+const base5=show;show=function(){base5();tfs.forEach((b,i)=>b.className=i===sel?'on':'')};
+const zi=[...document.querySelectorAll('#opts input[type=range]')][1];zi.value=Math.max(360,innerHeight-150);zi.oninput();
+cfg.vd=true;document.querySelector('input[data-k="vd"]').checked=true;
+btn('تلقائي',()=>{chart.priceScale('right').applyOptions({autoScale:true});chart.timeScale().setVisibleLogicalRange({from:70,to:126})});btn('⬇ الجداول',()=>document.getElementById('set').scrollIntoView({behavior:'smooth'}));
+const widths=[[1,'رفيع'],[2,'متوسط'],[3,'عريض'],[4,'عريض جدًا']],kinds=[[0,'متصل'],[1,'منقط'],[2,'متقطع']];
+[['rc','لون RSI'],['rw','سمك RSI',widths],['rls','شكل RSI',kinds],['mc','لون خط MACD'],['mw','سمك MACD',widths],['mls','شكل MACD',kinds],['sc','لون خط الإشارة'],['sw','سمك الإشارة',widths],['sls','شكل الإشارة',kinds],['ew','سمك المتوسطات',widths],['els','شكل المتوسطات',kinds]].forEach(([k,t,list])=>{const l=document.createElement('label'),i=document.createElement(list?'select':'input');if(list)list.forEach(([v,n])=>i.add(new Option(n,v)));else i.type='color';i.dataset.k=k;i.value=cfg[k];i.onchange=()=>{cfg[k]=i.value;save();draw()};l.append(t,i);document.getElementById('opts').append(l)});
+reset.addEventListener('click',()=>document.querySelectorAll('select[data-k]').forEach(i=>i.value=cfg[i.dataset.k]));
+const sc=document.createElement('div');sc.hidden=true;sc.style.cssText='background:#1e222d;padding:8px 12px;max-height:60vh;overflow:auto';tv.append(sc);
+btn('🔍 فرز',()=>{sc.hidden=!sc.hidden;if(sc.hidden)return;const found=[],all=40;for(let n=1;n<=all;n++){const f=[0,1,2,3].map(i=>analyse(make(5000+n*131+i*977,((n*7)%11-4)/50)).score);if(f.slice(0,3).every((x,i)=>look(x,i)[1]==='var(--up)')&&look(f[3],3)[1]!=='var(--up)')found.push([n,f])}
+sc.innerHTML=`<b>الشهري والأسبوعي واليومي صاعد، و 4 ساعات لسه</b><p>${found.length} من ${all} سهم تجريبي</p>`+found.map(([n,f])=>`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #2a2e39"><span>سهم تجريبي ${n}</span><span>${f.map((x,i)=>`<b style="color:${look(x,i)[1]};margin-inline-start:10px">${x}</b>`).join('')}</span></div>`).join('')+'<p>الأرقام بالترتيب: شهري، أسبوعي، يومي، 4 ساعات</p>'});
+const q=document.createElement('input');q.type='search';q.placeholder='🔍 ابحث عن مؤشر';q.style.cssText='width:100%;height:auto;font:inherit;padding:7px;border-radius:6px;border:1px solid #2a2e39;background:#131722;color:#fff';ind.prepend(q);
+const alias={rsi:'القوة النسبية',macd:'ماكد',st:'stochastic',bb:'bollinger',vol:'volume فوليوم',bos:'كسر قمة قاع',zone:'support resistance',m0:'ema ma',m1:'ema ma',m2:'ema ma',m3:'ema ma',m4:'ema ma'};
+q.oninput=()=>{const t=q.value.trim().toLowerCase();ind.querySelectorAll('label').forEach(l=>{const k=l.querySelector('input').dataset.k;l.style.display=(l.textContent+' '+(alias[k]||'')).toLowerCase().includes(t)?'':'none'})};
+const SG={paint:true,col:'#00e5ff',on:false,rsiOn:true,rsi:60,macdOn:true,emaOn:true,fast:5,slow:10,stop:3,target:5};
+const G=()=>({...SG,...cfg.sg});
+function test(){const g=G(),a=data[sel].a,v=a.map(k=>k.c),f=ema(v,Math.max(2,g.fast)),s=ema(v,Math.max(2,g.slow)),m=ema(v,12).map((x,i)=>x-ema(v,26)[i]),ms=ema(m,9);let ag=0,al=0;
+const r=v.map((x,i)=>{if(!i)return 50;const d=x-v[i-1],n=Math.min(i,14);ag+=(Math.max(d,0)-ag)/n;al+=(Math.max(-d,0)-al)/n;return 100*ag/(ag+al||1)});
+const ok=i=>(g.rsiOn||g.macdOn||g.emaOn)&&(!g.rsiOn||r[i]>g.rsi)&&(!g.macdOn||(m[i]>0&&m[i]>ms[i]))&&(!g.emaOn||f[i]>s[i]);
+const trades=[],marks=[];let pos=null;for(let i=27;i<a.length;i++){const k=a[i];if(!pos&&ok(i-1)&&!ok(i-2)){pos=k.o;marks.push({i,buy:true})}
+if(pos){const st=pos*(1-g.stop/100),tg=pos*(1+g.target/100);let out=null;if(k.l<=st)out=Math.min(k.o,st);else if(k.h>=tg)out=Math.max(k.o,tg);if(out!==null){trades.push((out/pos-1)*100);marks.push({i,buy:false});pos=null}}}return{trades,marks,open:pos!==null,hits:a.map((_,i)=>i>=26&&ok(i))}}
+const sg=document.createElement('div');sg.hidden=true;sg.style.cssText='background:#1e222d;padding:8px 12px;max-height:60vh;overflow:auto';tv.append(sg);
+sg.innerHTML=[['on','إظهار إشارات مؤشري'],['rsiOn','شرط RSI'],['rsi','RSI أكبر من'],['macdOn','MACD فوق الصفر وفوق الإشارة'],['emaOn','المتوسط السريع فوق البطيء'],['fast','السريع'],['slow','البطيء'],['stop','وقف الخسارة %'],['target','الهدف %']].map(([k,t])=>`<label style="display:flex;justify-content:space-between;padding:5px 0">${t}<input data-s="${k}" type="${typeof SG[k]==='boolean'?'checkbox':'number'}" style="width:${typeof SG[k]==='boolean'?22:70}px"></label>`).join('')+'<div id="res2"></div>';
+function report(){const{trades:t,open}=test(),w=t.filter(x=>x>0).length;document.getElementById('res2').innerHTML=`<p><b>نتيجة الاختبار (${names[sel]})</b><br>صفقات مقفولة: ${t.length}${open?' + واحدة مفتوحة':''}<br>نسبة النجاح: ${t.length?Math.round(w/t.length*100)+'%':'—'}<br>مجموع النسب: ${t.reduce((p,x)=>p+x,0).toFixed(2)}%<br>أسوأ صفقة: ${t.length?Math.min(...t).toFixed(2)+'%':'—'}</p>`}
+sg.querySelectorAll('[data-s]').forEach(i=>{const k=i.dataset.s;i[i.type==='checkbox'?'checked':'value']=G()[k];i.onchange=()=>{cfg.sg={...G(),[k]:i.type==='checkbox'?i.checked:Math.abs(+i.value)||SG[k]};save();draw();report()}});
+btn('🛠 استراتيجية',()=>{sg.hidden=!sg.hidden;report()});
+const base6=draw;draw=function(){base6();if(!G().on||!window.LightweightCharts)return;const gap=[2592000,604800,86400,14400,3600,1800,900,300][sel],T=i=>data[sel].a[i].t;const l=chart.addLineSeries({color:'transparent',priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});l.setData(data[sel].a.map((k,i)=>({time:T(i),value:k.c})));l.setMarkers(test().marks.map(x=>({time:T(x.i),position:x.buy?'belowBar':'aboveBar',shape:x.buy?'arrowUp':'arrowDown',color:x.buy?'#2962ff':'#ff9f1a',text:x.buy?'شراء':'خروج'})))};
+const base7=show;show=function(){base7();if(!sg.hidden)report()};
+const st9=document.createElement('style');st9.textContent='html,body{height:100%;overflow:hidden}main{height:100%;display:flex;flex-direction:column;max-width:900px}#tv,#ohlc{flex:none}#c{flex:0 1 auto;min-height:200px}#dock{flex:1;min-height:180px;display:flex;flex-direction:column}#tabs{display:flex;overflow-x:auto;background:#131722;border-block:1px solid #2a2e39;flex:none}#tabs input{font:inherit;font-size:.82rem;background:none;border:0;border-bottom:3px solid transparent;color:#d1d4dc;padding:8px 10px;white-space:nowrap}#tabs input.on{border-bottom-color:#2962ff;color:#fff}#pane{flex:1;overflow:auto;overscroll-behavior:contain;padding:6px 8px 24px}#pane>div[hidden]{display:none!important}#ind,#pane [style*="max-height"]{max-height:none!important}';document.head.append(st9);
+const dock=document.createElement('div');dock.id='dock';dock.innerHTML='<div id="tabs"></div><div id="pane"></div>';document.querySelector('main').append(dock);
+const tabs=document.getElementById('tabs'),pane=document.getElementById('pane'),old=[...tb.querySelectorAll('input')],find=t=>old.find(b=>b.value.includes(t)),scan=find('فرز'),views=[];
+['المؤشر','⚙','فرز','استراتيجية','الجداول'].forEach(t=>{const b=find(t);if(b)b.hidden=true});
+[['الفريمات',['frames','tr']],['التحليل',['score','rows','sum','bar']],['المؤشرات',[ind]],['الاستراتيجية',[sg]],['الإعدادات',['set',pw]]].forEach(([t,els],n)=>{const view=document.createElement('div');els.forEach(e=>view.append(typeof e==='string'?document.getElementById(e):e));pane.append(view);views.push(view);
+const b=document.createElement('input');b.type='button';b.value=t;tabs.append(b);b.onclick=()=>{views.forEach((v,i)=>v.hidden=i!==n);[...tabs.children].forEach((x,i)=>x.className=i===n?'on':'');pane.scrollTop=0;if(els[0]===ind)ind.hidden=false;if(els[0]===sg){sg.hidden=false;report()}if(els[0]===sc){sc.hidden=true;scan.onclick()}if(els[0]==='set')document.getElementById('set').open=true}});
+[...document.querySelectorAll('main>.legend,main>p,main>#p')].forEach(e=>e.style.display='none');tabs.firstChild.onclick();
+zi.value=Math.round(innerHeight*.52);zi.oninput();
+if(!cfg.classic){Object.assign(cfg,{classic:true,m0:false,m1:false,m2:false,m3:false,m4:false,bb:false,st:false,bos:false,zone:false,extra:0,vol:true,rsi:true,macd:true,rp:14,mf:12,ms:26,mg:9,up:'#26a69a',down:'#ef5350'});save();document.querySelectorAll('input[data-k]').forEach(i=>i[i.type==='checkbox'?'checked':'value']=cfg[i.dataset.k])}
+Object.assign(DEF,{classic:true,m0:false,m1:false,m2:false,m3:false,m4:false,bos:false,zone:false,up:'#26a69a',down:'#ef5350'});
+document.querySelector('input[data-k="side"]').parentNode.style.display='none';
+const pl=document.createElement('label');pl.style.cssText='display:flex;justify-content:space-between;align-items:center;padding:5px 0';const pc=document.createElement('input'),pk=document.createElement('input');pk.type='checkbox';pk.checked=G().paint;pc.type='color';pc.value=G().col;pk.onchange=pc.onchange=()=>{cfg.sg={...G(),paint:pk.checked,col:pc.value};save();draw()};pl.append('تلوين الشمعة المتوافقة',pc,pk);sg.prepend(pl);
+show();
+</script>
+</body>
+</html>
