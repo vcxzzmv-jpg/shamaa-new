@@ -191,13 +191,35 @@ try:
     STOCKS = sorted(set(fetch_all()) | set(DEFAULT))
 except Exception:
     STOCKS = sorted(DEFAULT)
-page = st.radio("القسم", ["الرئيسية", "الشارت", "التحليل", "الفرز", "الأدوات"],
-                horizontal=True, label_visibility="collapsed")
+APPS = [("السوق", "📊", "#1e88e5", "#0d47a1"), ("الشارت", "📈", "#263238", "#000000"),
+        ("التحليل", "🧠", "#8e24aa", "#4a148c"), ("الفرز", "🔎", "#fb8c00", "#e65100"),
+        ("الأدوات", "🧮", "#43a047", "#1b5e20")]
+
+def go(name):
+    st.session_state.page = name
+
+page = st.session_state.get("page", "الرئيسية")
+css = """.stApp{background:linear-gradient(160deg,#35588c,#2b2670 45%,#7a3b52 80%,#2b2b55)!important}
+.st-key-grid{direction:rtl;justify-content:flex-start;gap:14px!important;padding-top:30px}
+.st-key-grid button{width:78px;height:86px;border:0;border-radius:26px;color:#fff;box-shadow:0 4px 10px #0006}
+.st-key-grid button p{font-size:.8rem;line-height:1.5;text-align:center}
+.st-key-grid button p::first-line{font-size:1.9rem}"""
+for i, (_, _, c1, c2) in enumerate(APPS):
+    css += f".st-key-app{i} button{{background:linear-gradient(145deg,{c1},{c2})!important}}"
+st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
+
+if page == "الرئيسية":
+    with st.container(key="grid", horizontal=True):
+        for i, (name, icon, _, _) in enumerate(APPS):
+            st.button(f"{icon}  \n{name}", key=f"app{i}", on_click=go, args=(name,))
+    st.stop()
+
+st.button("‹ الرئيسية", key="back", on_click=go, args=("الرئيسية",))
 
 if page in ("الشارت", "التحليل"):
     code = st.selectbox("السهم", STOCKS, index=STOCKS.index("COMI"), key="code")
 
-if page == "الرئيسية":
+if page == "السوق":
     st.markdown("### أعلى 10 أسهم في آخر جلسة")
     rows = []
     with st.spinner("بحمّل السوق..."):
